@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predictive Maintenance Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="logo">
+                <span style="font-size: 2rem;">⚙️</span>
+                <h1>Predictive Maintenance</h1>
+            </div>
+            <div class="server-status">
+                <div class="status-dot status-ok" id="server-status"></div>
+                <span id="server-text">Connecting...</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="main-content">
+        <div class="container">
+
+            <!-- System Overview Summary -->
+            <div class="summary-dashboard">
+                <div class="summary-card">
+                    <span class="summary-label">Total Engines</span>
+                    <span id="stat-total-engines" class="summary-value">0</span>
+                </div>
+                <div class="summary-card healthy">
+                    <span class="summary-label">Healthy</span>
+                    <span id="stat-healthy" class="summary-value">0</span>
+                </div>
+                <div class="summary-card warning">
+                    <span class="summary-label">Warning</span>
+                    <span id="stat-warning" class="summary-value">0</span>
+                </div>
+                <div class="summary-card critical">
+                    <span class="summary-label">Critical</span>
+                    <span id="stat-critical" class="summary-value">0</span>
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="tab-nav">
+                <button class="tab-button active" data-tab="upload">📁 CSV Upload</button>
+                <button class="tab-button" data-tab="model-info">📊 Model Info</button>
+                <button class="tab-button" data-tab="alerts">🚨 Alerts History</button>
+                <button class="tab-button" data-tab="settings">⚙️ Settings</button>
+            </div>
+
+            <!-- Tab 1: CSV Upload (PRIMARY) -->
+            <div id="upload" class="tab-content active">
+                <div class="card">
+                    <h2>📁 Upload & Process CSV File</h2>
+                    <p class="subtitle">Upload equipment sensor data for RUL predictions</p>
+
+                    <div class="upload-container">
+                        <!-- Upload Area -->
+                        <div class="upload-area" id="uploadArea">
+                            <div class="upload-icon">📤</div>
+                            <h3>Drag & Drop CSV File</h3>
+                            <p>or click button below</p>
+                            <input type="file" id="csvFile" accept=".csv" style="display: none;">
+                            <button type="button" class="btn btn-primary"
+                                onclick="document.getElementById('csvFile').click()">
+                                📂 Browse Files
+                            </button>
+                        </div>
+
+                        <!-- File Info -->
+                        <div id="fileInfo" class="file-info hidden">
+                            <div class="info-section">
+                                <p>📄 <strong id="fileName">No file selected</strong></p>
+                                <p id="fileSize" style="color: #666;">Size: 0 KB</p>
+                                <p id="fileRows" style="color: #666;">Rows: 0</p>
+                            </div>
+                            <button type="button" class="btn btn-success" onclick="processCSV()">
+                                🚀 Process File
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="resetUpload()">
+                                ↻ Clear
+                            </button>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div id="uploadProgress" class="progress-bar hidden">
+                            <div class="progress-info">
+                                <span id="progressText">0%</span>
+                                <span id="progressCounter">0/0</span>
+                            </div>
+                            <div id="progressFill" class="progress-fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results Section -->
+                <div id="csv-results" class="card hidden">
+                    <div class="results-header">
+                        <h2>📊 Prediction Results</h2>
+                        <button type="button" class="btn btn-secondary" onclick="downloadResults()">
+                            ⬇️ Download CSV
+                        </button>
+                    </div>
+
+                    <div class="result-summary">
+                        <div class="summary-item">
+                            <span class="label">Total</span>
+                            <span id="csv-total" class="value">0</span>
+                        </div>
+                        <div class="summary-item success">
+                            <span class="label">✅ Success</span>
+                            <span id="csv-success" class="value">0</span>
+                        </div>
+                        <div class="summary-item error">
+                            <span class="label">❌ Failed</span>
+                            <span id="csv-failed" class="value">0</span>
+                        </div>
+                    </div>
+
+                    <div class="table-wrapper">
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>Row</th>
+                                    <th>Engine ID</th>
+                                    <th>Cycle</th>
+                                    <th>Predicted RUL</th>
+                                    <th>Status</th>
+                                    <th>Error</th>
+                                </tr>
+                            </thead>
+                            <tbody id="csv-tbody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Model Info -->
+            <div id="model-info" class="tab-content">
+                <div class="card">
+                    <h2>📊 Model Information</h2>
+                    <div id="model-info-content" class="info-grid">
+                        <p class="loading">Loading model information...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 3: Alerts History -->
+            <div id="alerts" class="tab-content">
+                <div class="card">
+                    <div class="results-header">
+                        <h2>🚨 Recent Critical Alerts</h2>
+                        <button type="button" class="btn btn-secondary" onclick="loadAlertHistory()">
+                            ↻ Refresh
+                        </button>
+                    </div>
+                    <p class="subtitle">History of critical failures detected and notified</p>
+
+                    <div class="table-wrapper">
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Engine ID</th>
+                                    <th>RUL</th>
+                                    <th>Sent To</th>
+                                </tr>
+                            </thead>
+                            <tbody id="alerts-tbody">
+                                <tr>
+                                    <td colspan="4" style="text-align:center;">Loading history...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: Settings (Admin) -->
+            <div id="settings" class="tab-content">
+                <div class="card">
+                    <h2>⚙️ System Configuration</h2>
+                    <p class="subtitle">Configure alert thresholds and email notifications</p>
+
+                    <form id="configForm" class="config-form">
+                        <div class="form-group mb-4"
+                            style="display: flex; align-items: center; gap: 1rem; background: #f9f9f9; padding: 1rem; border-radius: 8px;">
+                            <label class="switch">
+                                <input type="checkbox" id="email-enabled">
+                                <span class="slider round"></span>
+                            </label>
+                            <strong>Enable Email Notifications</strong>
+                        </div>
+
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="smtp-server">SMTP Server</label>
+                                <input type="text" id="smtp-server" placeholder="e.g. smtp.gmail.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="smtp-port">SMTP Port</label>
+                                <input type="number" id="smtp-port" placeholder="587">
+                            </div>
+                            <div class="form-group">
+                                <label for="sender-email">Sender Email</label>
+                                <input type="email" id="sender-email" placeholder="your-app@gmail.com">
+                            </div>
+                            <div class="form-group">
+                                <label for="sender-password">Sender Password / App Password</label>
+                                <input type="password" id="sender-password" placeholder="••••••••••••">
+                            </div>
+                            <div class="form-group" style="grid-column: span 2;">
+                                <label for="recipient-email">Recipient Email (Maintenance Team)</label>
+                                <input type="email" id="recipient-email" placeholder="maintenance-team@company.com">
+                            </div>
+                        </div>
+
+                        <div class="form-actions mt-4">
+                            <button type="button" class="btn btn-primary" onclick="saveAlertConfig()">
+                                💾 Save Settings
+                            </button>
+                            <button type="button" class="btn btn-secondary" onclick="testEmail()"
+                                style="margin-left: 1rem;">
+                                📧 Send Test Email
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="card mt-4">
+                    <h3>Current Alert Thresholds</h3>
+                    <div class="alert-threshold-info">
+                        <div class="threshold-item critical">
+                            <span class="status-badge critical">CRITICAL</span>
+                            <p><strong>RUL &lt; 20 cycles</strong><br>Immediate maintenance required</p>
+                        </div>
+                        <div class="threshold-item warning">
+                            <span class="status-badge warning">WARNING</span>
+                            <p><strong>RUL 20-50 cycles</strong><br>Schedule maintenance soon</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+        <p>Processing data...</p>
+    </div>
+
+    <!-- Error Modal -->
+    <div id="errorModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>❌ Error</h2>
+                <button class="modal-close" onclick="closeErrorModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="errorMessage">An error occurred</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeErrorModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>✅ Success</h2>
+                <button class="modal-close" onclick="closeSuccessModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="successMessage">Operation completed successfully</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="closeSuccessModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2026 Predictive Maintenance System | ML-Powered RUL Prediction</p>
+    </footer>
+
+    <script src="js/script.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,13 @@
+{
+  "dataset": "FD001",
+  "models": [
+    "Random Forest (rul_model.pkl)",
+    "Ridge (ridge_model.pkl)"
+  ],
+  "features": 127,
+  "train_samples": 20131,
+  "test_samples": 12596,
+  "rf_rmse": 74.27029320557563,
+  "ridge_rmse": 74.2702915483747,
+  "timestamp": "2026-01-29T00:40:00.000000"
+}
